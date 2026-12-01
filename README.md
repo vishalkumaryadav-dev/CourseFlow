@@ -1,93 +1,80 @@
 # CourseFlow — Enterprise Course Delivery & Enrollment Platform
 
-CourseFlow is a full-stack modular monolith for internal company training and course delivery, built with **React 19 + Vite 6 + Tailwind CSS 3** and **Spring Boot 3.4.1 (Java 21) + MySQL 8 + Flyway**.
+CourseFlow is a full-stack modular monolith for training delivery, enrollment tracking, and learning operations, built with **React 19 + Vite 6 + Tailwind CSS 3** and **Spring Boot 3.4.1 (Java 21) + MySQL 8 + Flyway + Cloudinary**.
 
-## Prerequisites
+## Live Deployment
+- **Frontend (Vercel):** `https://<your-vercel-app>.vercel.app` *(placeholder — update after deploying)*
+- **Backend API (Railway):** `https://<your-railway-service>.up.railway.app` *(placeholder — update after deploying)*
 
+## Technology Stack
+- **Frontend:** React 19, Vite 6, Tailwind CSS 3, React Router 7, Axios, Recharts, Lucide Icons
+- **Backend:** Java 21, Spring Boot 3.4.1, Spring Security (stateless JWT), Spring Data JPA, Flyway, Spring Mail
+- **Database:** MySQL 8 (Flyway migrations `V1`–`V5`)
+- **Media Storage:** Cloudinary (videos, PDFs, course cover images, and assignment submissions)
+- **Hosting:** Vercel (frontend), Railway (backend + MySQL)
+
+## Architecture
+- **3-Role RBAC:**
+  - `ADMIN`: Platform analytics, user & instructor provisioning, profile change request approvals, cross-course moderation, immutable audit logs.
+  - `INSTRUCTOR`: Course & lesson authoring, video/PDF/assignment uploads, enrollment provisioning, at-a-glance Learner Pulse, 14-day inactivity alerts, CSV progress exports.
+  - `LEARNER`: Course catalogue browsing, self-enrollment, distraction-free video/PDF player with watch-progress tracking, assignment submission, account settings.
+- **Media Flow:** All uploads go through Spring Boot (`/api/files/upload` and `/api/enrollments/.../submit`) with backend extension/size validation, then persist to Cloudinary; MySQL stores the resulting `secure_url` and metadata. Assignment downloads remain behind backend authorization (`/api/submissions/{id}/file`).
+
+## Prerequisites (Local)
 - **Java 21** (`JAVA_HOME` configured)
-- **MySQL 8.x** running locally (or managed MySQL URL in production)
+- **MySQL 8.x** running locally
 - **Node.js 20+** and **npm**
-- Maven Wrapper (`./mvnw` / `mvnw.cmd`) is included in `backend/`
 
 ## Environment Variables
+Copy `.env.example` to `.env` for local runs, and configure the same keys in Railway / Vercel (never commit `.env` or real secrets).
 
-Copy `.env.example` and configure your environment:
+### Backend Variables
+| Variable | Description |
+|---|---|
+| `DB_URL` | JDBC MySQL URL (or use Railway `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`) |
+| `DB_USERNAME` / `DB_PASSWORD` | MySQL credentials (or Railway `MYSQLUSER` / `MYSQLPASSWORD`) |
+| `PORT` | Server port (automatically injected by Railway) |
+| `JWT_SECRET` | 256-bit+ secret for signing HS256 JWTs |
+| `JWT_EXPIRATION` | Token lifetime in ms (default `86400000`) |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated allowed frontend origins (e.g. `https://your-app.vercel.app`) |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
+| `CLOUDINARY_API_KEY` | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Initial Admin bootstrap account (optional) |
+| `APP_SEED_DEMO_DATA` | Set `true` only for demo/evaluation environments |
 
-| Variable | Description | Default |
-|---|---|---|
-| `DB_URL` | JDBC MySQL connection string | `jdbc:mysql://localhost:3306/courseflow` |
-| `DB_USERNAME` | MySQL username | `root` |
-| `DB_PASSWORD` | MySQL password | *(empty)* |
-| `JWT_SECRET` | Secret key for signing HS256 JWTs (256-bit+) | `change-me-in-production` |
-| `JWT_EXPIRATION` | Token lifetime in milliseconds | `86400000` (24h) |
-| `CORS_ALLOWED_ORIGINS` | Comma-separated allowed frontend origins | `http://localhost:5173` |
-| `APP_SEED_DEMO_INSTRUCTOR` | Seed only demo instructor account | `false` |
-| `APP_SEED_DEMO_DATA` | Seed full demo courses/learners/enrollments/alerts | `false` |
-| `VITE_API_BASE_URL` | Frontend API base URL (empty uses Vite `/api` proxy) | `http://localhost:8080` |
+### Frontend Variables
+| Variable | Description |
+|---|---|
+| `VITE_API_BASE_URL` | Production backend base URL (e.g. `https://your-backend.up.railway.app`) |
 
-## Local Startup
+## Local Setup
+1. Create MySQL database `courseflow`:
+   ```sql
+   CREATE DATABASE courseflow;
+   ```
+2. Start Backend:
+   ```powershell
+   .\start-backend.ps1
+   ```
+   Health check: `GET http://localhost:8080/api/health`
+3. Start Frontend:
+   ```powershell
+   cd frontend
+   npm install
+   npm run dev
+   ```
 
-### 1. Database
-Create a MySQL 8 database named `courseflow`:
-```sql
-CREATE DATABASE courseflow;
-```
-Flyway automatically runs `backend/src/main/resources/db/migration/V1__init.sql` on startup.
+## Production Deployment (Vercel + Railway + Cloudinary)
+1. **GitHub:** Push this repository to GitHub (`main` branch).
+2. **Railway (MySQL + Backend):** Create a Railway project, provision a MySQL database, add a service pointing to the `backend` root directory, configure the backend environment variables above (with `SPRING_PROFILES_ACTIVE=prod`), and deploy. Verify `/api/health` returns `{"status":"UP"}`.
+3. **Cloudinary:** Create a free Cloudinary account and copy `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` into Railway.
+4. **Vercel (Frontend):** Import the GitHub repo in Vercel with Root Directory `frontend`, set `VITE_API_BASE_URL` to your Railway backend URL, and deploy.
+5. **CORS:** Update `CORS_ALLOWED_ORIGINS` in Railway to your final `https://<your-app>.vercel.app` URL.
 
-### 2. Backend
-```powershell
-cd backend
-$env:APP_SEED_DEMO_DATA = "true"
-.\mvnw.cmd spring-boot:run
-```
-Backend starts on `http://localhost:8080`. Health check: `GET /api/health`.
-
-### 3. Frontend
-```powershell
-cd frontend
-npm install
-npm run dev
-```
-Frontend starts on `http://localhost:5173` and proxies `/api` requests to `http://localhost:8080`.
-
-## Demo Credentials (when `APP_SEED_DEMO_DATA=true`)
-
+## Demo Accounts (Only when `APP_SEED_DEMO_DATA=true`)
 | Role | Email | Password |
 |---|---|---|
+| Admin | `<configured-admin-email>` | `<configured-admin-password>` |
 | Instructor | `instructor@courseflow.demo` | `DemoInstructor123!` |
-| Learner (Completed & In Progress) | `alice@courseflow.demo` | `DemoLearner123!` |
-| Learner (18-Day Inactive Alert) | `bob@courseflow.demo` | `DemoLearner123!` |
-| Learner (Not Started) | `charlie@courseflow.demo` | `DemoLearner123!` |
-
-Public registration (`/api/auth/register`) **always** creates `LEARNER` accounts.
-
-## Running Tests & Builds
-
-```powershell
-# Backend unit & security tests (71 tests)
-cd backend
-.\mvnw.cmd test
-
-# Backend production JAR
-.\mvnw.cmd clean package -DskipTests
-
-# Frontend production bundle
-cd frontend
-npm run build
-```
-
-## API Overview
-
-- **Auth:** `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
-- **Courses:** `GET /api/courses` (server-side search/filter/sort/pagination), `POST /api/courses`, `GET /api/courses/{id}`, `PUT /api/courses/{id}`, `POST /api/courses/{id}/publish|archive|restore`
-- **Lessons:** `GET/POST /api/courses/{id}/lessons`, `PUT /api/lessons/{id}`, `PUT /api/courses/{id}/lessons/reorder`, `DELETE /api/lessons/{id}` (soft delete)
-- **Enrollments & Progress:** `POST /api/courses/{id}/enroll`, `POST /api/courses/{id}/enrollments`, `POST /api/courses/{id}/enrollments/bulk`, `GET /api/my/enrollments`, `GET /api/courses/{id}/enrollments`, `POST /api/enrollments/{eid}/lessons/{lid}/start|complete`
-- **Reports & Dashboard:** `GET /api/courses/{id}/progress.csv`, `GET /api/dashboard/summary|enrollments-by-course|progress-breakdown|completions-eight-weeks`
-- **Activity & Alerts:** `GET /api/courses/{id}/activity`, `POST /api/courses/{id}/comments`, `GET /api/alerts/inactive-learners`, `POST /api/alerts/{enrollmentId}/dismiss`
-- **Health:** `GET /api/health`
-
-## Deployment Notes
-
-- **Frontend (Vercel):** Set Root Directory to `frontend`, Build Command `npm run build`, Output Directory `dist`, and environment variable `VITE_API_BASE_URL` pointing to your deployed backend URL. `frontend/vercel.json` handles SPA rewrites.
-- **Backend (Render):** Use `render.yaml` (Root Directory `backend`, `SPRING_PROFILES_ACTIVE=prod`, `ddl-auto=none` with Flyway enabled). Configure `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, and `CORS_ALLOWED_ORIGINS`.
-- **Free-tier notes:** Render free web services spin down after inactivity (cold start ~30–50s); MySQL requires an external managed database (e.g., Aiven, Railway, or TiDB Cloud).
+| Learner | `alice@courseflow.demo` | `DemoLearner123!` |

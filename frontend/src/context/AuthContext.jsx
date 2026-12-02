@@ -36,6 +36,18 @@ export function AuthProvider({ children }) {
     return res.data;
   };
 
+  const sendRegistrationOtp = async (name, email, password) => {
+    const res = await api.post('/auth/register/send-otp', { name, email, password });
+    return res.data;
+  };
+
+  const verifyRegistrationOtp = async (email, otp) => {
+    const res = await api.post('/auth/register/verify', { email, otp });
+    localStorage.setItem('token', res.data.token);
+    setUser(res.data.user);
+    return res.data;
+  };
+
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -43,7 +55,9 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, setUser, loading, login, register, sendRegistrationOtp, verifyRegistrationOtp, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );

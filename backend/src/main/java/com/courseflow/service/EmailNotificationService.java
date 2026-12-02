@@ -83,6 +83,28 @@ public class EmailNotificationService {
         return sendEmail(toEmail, subject, body);
     }
 
+    public boolean isMailEnabled() {
+        return mailEnabled && mailSender != null;
+    }
+
+    public boolean sendRegistrationOtpEmail(String toEmail, String name, String otp) {
+        String subject = "CourseFlow: Verify Your Email Address";
+        String body = """
+                Hello %s,
+
+                Your CourseFlow verification code is:
+
+                %s
+
+                This code expires in 10 minutes. If you did not request this, you can safely ignore this email.
+
+                Regards,
+                CourseFlow Team
+                """.formatted(name, otp);
+
+        return sendEmail(toEmail, subject, body);
+    }
+
     private boolean sendEmail(String to, String subject, String body) {
         if (!mailEnabled || mailSender == null) {
             log.info("[MAIL-PREVIEW] To: {} | Subject: {} | Body:\n{}", to, subject, body);

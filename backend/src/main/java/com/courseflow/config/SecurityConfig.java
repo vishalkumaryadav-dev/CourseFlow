@@ -52,7 +52,7 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/login", "/api/auth/register", "/api/health").permitAll()
+                .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/register/**", "/api/health").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/files/covers/**", "/api/files/videos/**", "/api/files/pdfs/**").permitAll()
                 .anyRequest().authenticated()
             )

@@ -3,9 +3,13 @@ package com.courseflow.service;
 import com.courseflow.dto.AuthResponse;
 import com.courseflow.dto.LoginRequest;
 import com.courseflow.dto.RegisterRequest;
+import com.courseflow.dto.VerifyOtpRequest;
+import com.courseflow.entity.EmailVerificationToken;
 import com.courseflow.entity.Role;
 import com.courseflow.entity.User;
+import com.courseflow.exception.BusinessRuleException;
 import com.courseflow.exception.ConflictException;
+import com.courseflow.repository.EmailVerificationTokenRepository;
 import com.courseflow.repository.PlatformAuditLogRepository;
 import com.courseflow.repository.ProfileChangeRequestRepository;
 import com.courseflow.repository.UserRepository;
@@ -48,6 +52,9 @@ class AuthServiceTest {
     @Mock
     private EmailNotificationService emailNotificationService;
 
+    @Mock
+    private EmailVerificationTokenRepository emailVerificationTokenRepository;
+
     private PasswordEncoder passwordEncoder;
     private JwtTokenProvider jwtTokenProvider;
     private AuthService authService;
@@ -57,7 +64,8 @@ class AuthServiceTest {
         passwordEncoder = new BCryptPasswordEncoder();
         jwtTokenProvider = new JwtTokenProvider("test-jwt-secret-key-for-unit-tests-only", 3600000L);
         authService = new AuthService(userRepository, passwordEncoder, authenticationManager, jwtTokenProvider,
-                auditLogRepository, profileChangeRequestRepository, emailNotificationService);
+                auditLogRepository, profileChangeRequestRepository, emailNotificationService,
+                emailVerificationTokenRepository, false);
     }
 
     @Test
@@ -120,5 +128,59 @@ class AuthServiceTest {
         assertThrows(BadCredentialsException.class, () ->
                 authService.login(new LoginRequest("bob@company.com", "wrong"))
         );
+    }
+
+    @Test
+    void sendAndVerifyRegistrationOtpCreatesLearner() {
+        when(userRepository.existsByEmailIgnoreCase("alice@company.com")).thenReturn(false);
+        when(emailNotificationService.isMailEnabled()).thenReturn(true);
+        when(emailVerificationTokenRepository.findByEmailIgnoreCase("alice@company.com")).thenReturn(Optional.empty());
+        when(emailNotificationService.sendRegistrationOtpEmail(eq("alice@company.com"), eq("Alice"), anyString()))
+                .thenReturn(true);
+
+        authService.sendRegistrationOtp(new RegisterRequest("Alice", "alice@company.com", "secret1234"));
+
+        ArgumentCaptor<EmailVerificationToken> tokenCaptor = ArgumentCaptor.forClass(EmailVerificationToken.class);
+        verify(emailVerificationTokenRepository).save(tokenCaptor.capture());
+
+        ArgumentCaptor<String> otpCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailNotificationService).sendRegistrationOtpEmail(eq("alice@company.com"), eq("Alice"), otpCaptor.capture());
+        String sentOtp = otpCaptor.getValue();
+        assertTrue(sentOtp.matches("\\d{6}"));
+
+        EmailVerificationToken storedToken = tokenCaptor.getValue();
+        when(emailVerificationTokenRepository.findByEmailIgnoreCase("alice@company.com"))
+                .thenReturn(Optional.of(storedToken));
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
+            u.setId(10L);
+            return u;
+        });
+
+        VerifyOtpRequest verifyReq = new VerifyOtpRequest();
+        verifyReq.setEmail("alice@company.com");
+        verifyReq.setOtp(sentOtp);
+
+        AuthResponse response = authService.verifyRegistrationOtp(verifyReq);
+        assertEquals(Role.LEARNER, response.getUser().getRole());
+        assertEquals("alice@company.com", response.getUser().getEmail());
+        assertNotNull(response.getToken());
+        verify(emailVerificationTokenRepository).delete(storedToken);
+    }
+
+    @Test
+    void verifyRegistrationOtpRejectsInvalidCode() {
+        EmailVerificationToken storedToken = new EmailVerificationToken(
+                "alice@company.com", "Alice", passwordEncoder.encode("secret1234"),
+                passwordEncoder.encode("123456"), java.time.Instant.now().plusSeconds(300));
+        when(emailVerificationTokenRepository.findByEmailIgnoreCase("alice@company.com"))
+                .thenReturn(Optional.of(storedToken));
+
+        VerifyOtpRequest verifyReq = new VerifyOtpRequest();
+        verifyReq.setEmail("alice@company.com");
+        verifyReq.setOtp("000000");
+
+        assertThrows(BusinessRuleException.class, () -> authService.verifyRegistrationOtp(verifyReq));
+        verify(userRepository, never()).save(any());
     }
 }

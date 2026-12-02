@@ -28,6 +28,17 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.registerLearner(request));
     }
 
+    @PostMapping("/register/send-otp")
+    public ResponseEntity<Map<String, String>> sendRegistrationOtp(@Valid @RequestBody RegisterRequest request) {
+        authService.sendRegistrationOtp(request);
+        return ResponseEntity.ok(Map.of("message", "Verification code sent to your email address."));
+    }
+
+    @PostMapping("/register/verify")
+    public ResponseEntity<AuthResponse> verifyRegistrationOtp(@Valid @RequestBody VerifyOtpRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.verifyRegistrationOtp(request));
+    }
+
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));

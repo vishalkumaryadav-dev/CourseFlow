@@ -2,6 +2,7 @@ package com.courseflow.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public class ProfileChangeRequestCreateDto {
@@ -12,6 +13,10 @@ public class ProfileChangeRequestCreateDto {
 
     @NotBlank(message = "Requested email is required")
     @Email(message = "Must be a valid email address")
+    @Pattern(
+            regexp = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+            message = "Please enter a valid email address (e.g. name@domain.com)"
+    )
     @Size(max = 255, message = "Email must be at most 255 characters")
     private String requestedEmail;
 

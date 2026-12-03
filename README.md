@@ -9,7 +9,7 @@ CourseFlow is a full-stack modular monolith for training delivery, enrollment tr
 ## Technology Stack
 - **Frontend:** React 19, Vite 6, Tailwind CSS 3, React Router 7, Axios, Recharts, Lucide Icons
 - **Backend:** Java 21, Spring Boot 3.4.1, Spring Security (stateless JWT), Spring Data JPA, Flyway, Spring Mail
-- **Database:** MySQL 8 (Flyway migrations `V1`–`V5`)
+- **Database:** MySQL 8 (Flyway migrations `V1`–`V6`)
 - **Media Storage:** Cloudinary (videos, PDFs, course cover images, and assignment submissions)
 - **Hosting:** Vercel (frontend), Railway (backend + MySQL)
 
@@ -68,7 +68,7 @@ Copy `.env.example` to `.env` for local runs, and configure the same keys in Rai
    npm run dev
    ```
 
-## Production Deployment (Vercel + Railway + Cloudinary)
+## Production Deployment (Vercel + Railway + Cloudinary + Brevo)
 1. **GitHub:** Push this repository to GitHub (`main` branch).
 2. **Railway (MySQL + Backend):** Create a Railway project, provision a MySQL database, add a service pointing to the `backend` root directory, configure the backend environment variables above (with `SPRING_PROFILES_ACTIVE=prod`), and deploy. Verify `/api/health` returns `{"status":"UP"}`.
 3. **Cloudinary:** Create a free Cloudinary account and copy `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` into Railway.
@@ -78,6 +78,6 @@ Copy `.env.example` to `.env` for local runs, and configure the same keys in Rai
 ## Demo Accounts (Only when `APP_SEED_DEMO_DATA=true`)
 | Role | Email | Password |
 |---|---|---|
-| Admin | `<configured-admin-email>` | `<configured-admin-password>` |
+| Admin | `admin@courseflow.demo` | `DemoAdmin123!` |
 | Instructor | `instructor@courseflow.demo` | `DemoInstructor123!` |
 | Learner | `alice@courseflow.demo` | `DemoLearner123!` |

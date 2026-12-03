@@ -3,8 +3,8 @@
 CourseFlow is a full-stack modular monolith for training delivery, enrollment tracking, and learning operations, built with **React 19 + Vite 6 + Tailwind CSS 3** and **Spring Boot 3.4.1 (Java 21) + MySQL 8 + Flyway + Cloudinary**.
 
 ## Live Deployment
-- **Frontend (Vercel):** `https://<your-vercel-app>.vercel.app` *(placeholder — update after deploying)*
-- **Backend API (Railway):** `https://<your-railway-service>.up.railway.app` *(placeholder — update after deploying)*
+- **Frontend (Vercel):** `https://course-flow-wine.vercel.app`
+- **Backend API (Railway):** `https://courseflow-production-2eb6e966.up.railway.app`
 
 ## Technology Stack
 - **Frontend:** React 19, Vite 6, Tailwind CSS 3, React Router 7, Axios, Recharts, Lucide Icons
@@ -40,6 +40,9 @@ Copy `.env.example` to `.env` for local runs, and configure the same keys in Rai
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
 | `CLOUDINARY_API_KEY` | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret |
+| `BREVO_API_KEY` | Brevo HTTPS API key for OTP and notification emails |
+| `MAIL_FROM` | Verified sender email address |
+| `REQUIRE_EMAIL_VERIFICATION` | Enforce 6-digit OTP verification on learner signup (default `true`) |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Initial Admin bootstrap account (optional) |
 | `APP_SEED_DEMO_DATA` | Set `true` only for demo/evaluation environments |
 
